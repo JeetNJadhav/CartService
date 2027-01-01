@@ -1,8 +1,13 @@
 # CartService
 
-Spring Boot 4.1.4 service on 127.0.0.1:9003. This increment defines the
-cart API data and validation rules, plus a MongoDB repository. No HTTP
-cart endpoints are registered. Redis, Kafka and Kong are not required.
+Spring Boot 4.1.4 service on 127.0.0.1:9003. The service can review a cart, add products,
+set quantities, remove items and clear the cart in MongoDB. No HTTP routes
+are registered for carts. Redis, Kafka and Kong are not required.
+
+A cart holds up to 100 distinct products. Adding an existing product increases
+its quantity up to 99, even if all 100 slots are occupied. An update sets the
+quantity directly. Remove the item instead of setting its quantity to zero.
+Clearing a cart keeps its document and request history.
 
 ## MongoDB setup
 
@@ -22,7 +27,7 @@ Use a private TLS connection for a remote deployment. Do not commit credentials.
 
 Each carts document uses the owner's UUID string as its _id. Items and processed
 request history live in the same document. Spring Data manages the version
-during saves. Business rules, retry handling and history limits follow later.
+during saves. Catalog checks, pricing, retries and idempotency follow later.
 
 ## Build and run on Windows
 
@@ -36,7 +41,7 @@ on first use.
 java -jar .\target\CartService-0.0.1-SNAPSHOT.jar
 ```
 
-Confirm the wrapper reports Java 17. The build runs DTO and mapping tests.
+Confirm the wrapper reports Java 17. The build runs service, DTO and mapping tests.
 In IntelliJ, open pom.xml as a Maven project, select JDK 17 and run
 CartServiceApplication with the repository root as the working directory.
 Use either the JAR or IntelliJ, one instance per port.
@@ -68,12 +73,13 @@ run `Remove-Item Env:SERVER_PORT` to restore the default for this shell.
 
 Keep SERVER_ADDRESS on loopback until gateway protection is implemented.
 
-## Optional repository test
+## Optional MongoDB tests
 
 Set CART_TEST_MONGODB_URI to an authenticated URI for a separate disposable
-test database. Use a different database from cart_service. The test creates
-a random cart, verifies persistence and stale-write rejection, then removes it.
+test database. Use a different database from cart_service. Tests use random
+owner IDs, verify cart operations, owner separation and stale-write rejection,
+then remove their own fixtures.
 
 ```powershell
-.\mvnw.cmd "-Dtest=CartRepositoryIT" test
+.\mvnw.cmd "-Dtest=CartRepositoryIT,CartServiceIT" test
 ```
