@@ -1,8 +1,28 @@
 # CartService
 
-Spring Boot 4.1.4 project for the Scaler e-commerce cart. This first increment
-starts an embedded web server on 127.0.0.1:9003. No cart routes are registered.
-It runs without MongoDB, Redis, Kafka, Kong or any other microservice.
+Spring Boot 4.1.4 service on 127.0.0.1:9003. This increment defines the
+cart API data and validation rules, plus a MongoDB repository. No HTTP
+cart endpoints are registered. Redis, Kafka and Kong are not required.
+
+## MongoDB setup
+
+The default Maven build uses a mock MongoDB client. To run the application,
+use an authenticated standalone MongoDB instance. Keep it on loopback locally.
+Create a dedicated user with readWrite access to cart_service only. For example,
+in mongosh as an authorized user administrator:
+
+```javascript
+use cart_service
+db.createUser({user: "cart_app", pwd: passwordPrompt(), roles: ["readWrite"]})
+```
+
+Copy .env.example to .env in the project root and replace REPLACE_ME with
+the URI-encoded password, or supply MONGODB_URI in the process environment.
+Use a private TLS connection for a remote deployment. Do not commit credentials.
+
+Each carts document uses the owner's UUID string as its _id. Items and processed
+request history live in the same document. Spring Data manages the version
+during saves. Business rules, retry handling and history limits follow later.
 
 ## Build and run on Windows
 
@@ -16,7 +36,7 @@ on first use.
 java -jar .\target\CartService-0.0.1-SNAPSHOT.jar
 ```
 
-Confirm the wrapper reports Java 17. The build runs the Spring context test.
+Confirm the wrapper reports Java 17. The build runs DTO and mapping tests.
 In IntelliJ, open pom.xml as a Maven project, select JDK 17 and run
 CartServiceApplication with the repository root as the working directory.
 Use either the JAR or IntelliJ, one instance per port.
@@ -35,7 +55,7 @@ On macOS or Linux use `./mvnw clean package` and
 
 ## Local configuration
 
-No .env file is required. To test a different port in PowerShell, run the
+To test a different port in PowerShell, run the
 following after stopping the first instance.
 
 ```powershell
@@ -46,7 +66,14 @@ java -jar .\target\CartService-0.0.1-SNAPSHOT.jar
 Check http://127.0.0.1:19003/cart and expect 404. After stopping the server,
 run `Remove-Item Env:SERVER_PORT` to restore the default for this shell.
 
-Alternatively, copy .env.example to .env in the project root and edit the
-KEY=value entries. Process environment variables take precedence. Keep
-SERVER_ADDRESS on loopback until gateway protection is implemented.
-Never commit local .env files or credentials.
+Keep SERVER_ADDRESS on loopback until gateway protection is implemented.
+
+## Optional repository test
+
+Set CART_TEST_MONGODB_URI to an authenticated URI for a separate disposable
+test database. Use a different database from cart_service. The test creates
+a random cart, verifies persistence and stale-write rejection, then removes it.
+
+```powershell
+.\mvnw.cmd "-Dtest=CartRepositoryIT" test
+```

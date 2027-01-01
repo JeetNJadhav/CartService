@@ -1,9 +1,11 @@
 package com.example.cartservice.dtos;
 
+import com.mongodb.client.MongoClient;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -12,8 +14,11 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.mongodb.uri=mongodb://127.0.0.1/cart_mapping_test")
 class CartDtoTest {
+    @MockitoBean
+    private MongoClient mongoClient;
+
     @Autowired
     private Validator validator;
 
