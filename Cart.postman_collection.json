@@ -1,0 +1,143 @@
+{
+  "info": {
+    "name": "CartService – disposable test account only",
+    "description": "Pending gateway protection. Use only a disposable account. Copy this folder under Kong-new after the security rollout. The last request clears the cart.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Cart requests",
+      "item": [
+        {
+          "name": "Public batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/products/by-ids",
+            "body": {
+              "mode": "raw",
+              "raw": "[\"{{product_id}}\"]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Review",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/cart"
+          }
+        },
+        {
+          "name": "Add two or retry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{request_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/cart/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productId\": \"{{product_id}}\", \"quantity\": 2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set quantity to five",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/cart/items/{{product_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quantity\": 5, \"version\": {{cart_version}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Cart-Version",
+                "value": "{{cart_version}}"
+              }
+            ],
+            "url": "{{gateway_url}}/cart/items/{{product_id}}"
+          }
+        },
+        {
+          "name": "Clear test cart",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Cart-Version",
+                "value": "{{cart_version}}"
+              }
+            ],
+            "url": "{{gateway_url}}/cart"
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const removal = pm.request.method === 'DELETE' && pm.request.url.path.length === 3;",
+              "pm.test('Expected status', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf(removal ? [200, 204] : [200]);",
+              "});",
+              "if (pm.request.url.path[0] === 'cart') {",
+              "    pm.environment.unset('cart_version');",
+              "    if (pm.response.code === 200) {",
+              "        const cart = pm.response.json();",
+              "        pm.test('Cart response', function () {",
+              "            pm.expect(cart.items).to.be.an('array');",
+              "            pm.expect(cart.version).to.be.a('number');",
+              "        });",
+              "        pm.environment.set('cart_version', String(cart.version));",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

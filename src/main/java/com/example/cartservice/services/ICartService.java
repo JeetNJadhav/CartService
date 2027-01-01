@@ -1,17 +1,18 @@
 package com.example.cartservice.services;
 
-import com.example.cartservice.models.Cart;
+import com.example.cartservice.dtos.CartResponseDto;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ICartService {
-    Cart review(UUID userId);
+    CartResponseDto review(UUID userId);
 
-    Cart add(UUID userId, UUID productId, int quantity);
+    CartResponseDto add(UUID userId, UUID productId, int quantity, UUID requestId);
 
-    Cart update(UUID userId, UUID productId, int quantity);
+    CartResponseDto update(UUID userId, UUID productId, int quantity, long version);
 
-    Cart remove(UUID userId, UUID productId);
+    Optional<CartResponseDto> remove(UUID userId, UUID productId, long version);
 
-    Cart clear(UUID userId);
+    CartResponseDto clear(UUID userId, long version);
 }

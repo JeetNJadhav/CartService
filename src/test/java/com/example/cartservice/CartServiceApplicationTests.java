@@ -1,11 +1,13 @@
 package com.example.cartservice;
 
+import com.example.cartservice.controllers.CartController;
 import com.example.cartservice.models.Cart;
 import com.mongodb.client.MongoClient;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.mongodb.core.convert.MongoConverter;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -18,6 +20,11 @@ class CartServiceApplicationTests {
 
     @Autowired
     private MongoConverter converter;
+
+    @Test
+    void keepsCartEndpointsUnregisteredUntilGatewayProtectionIsReady(@Autowired ApplicationContext context) {
+        assertTrue(context.getBeansOfType(CartController.class).isEmpty());
+    }
 
     @Test
     void newCartUsesTheOwnerAsItsDocumentId() {
